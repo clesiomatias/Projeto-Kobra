@@ -10,6 +10,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
+//teste
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
