@@ -5,8 +5,9 @@ import Sidebar from "@/components/Sidebar";
 import BottomNav from "@/components/BottomNav";
 import AuthGuard from "@/components/AuthGuard";
 import { getTeacherMetrics, TeacherMetrics } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
-const bottomNavItems = [
+const defaultBottomNavItems = [
   { href: "/dashboard#trilha", icon: "auto_stories", label: "Trilha" },
   { href: "/ide", icon: "terminal", label: "Código" },
   { href: "/dashboard#conquistas", icon: "workspace_premium", label: "Conquistas" },
@@ -24,6 +25,7 @@ function formatLastLogin(value: string | null): string {
 }
 
 export default function ProfessorPage() {
+  const { user } = useAuth();
   const [metrics, setMetrics] = useState<TeacherMetrics | null>(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -170,7 +172,11 @@ export default function ProfessorPage() {
             </section>
           </div>
         </main>
-        <BottomNav items={bottomNavItems} />
+        <BottomNav
+          items={user?.role === "admin"
+            ? [...defaultBottomNavItems, { href: "/admin", icon: "admin_panel_settings", label: "Admin" }]
+            : defaultBottomNavItems}
+        />
       </div>
     </AuthGuard>
   );

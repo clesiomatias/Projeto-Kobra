@@ -28,6 +28,14 @@ meio da variável `DATABASE_URL`; o frontend não precisa e não deve receber es
 5. Faça um novo deploy depois de salvar `API_URL`, pois as Functions recebem os valores de
    ambiente no momento do deploy.
 
+### Acesso administrativo
+
+O primeiro administrador é provisionado no backend pelo Render usando
+`BOOTSTRAP_ADMIN_EMAIL` e `BOOTSTRAP_ADMIN_PASSWORD`. Depois de confirmar o acesso a
+`/admin`, remova essas variáveis do Render e faça um novo deploy do backend. No painel,
+administradores podem criar, editar e desativar contas de alunos e professores; a senha
+inicial é definida pelo administrador e entregue diretamente ao usuário.
+
 ### Backend no Render
 
 1. Implante a API separada no Render.

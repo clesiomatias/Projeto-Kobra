@@ -8,14 +8,23 @@ type BackendRouteContext = {
   params: Promise<{ path: string[] }>;
 };
 
+type BackendMethod = "GET" | "POST" | "PATCH";
+type AllowedRoute = {
+  methods: BackendMethod[];
+  authenticated: boolean;
+  path: string;
+};
+
 const MAX_REQUEST_BYTES = 64 * 1024;
-const allowedRoutes: Record<string, { method: "GET" | "POST"; authenticated: boolean; path: string }> = {
-  "modules": { method: "GET", authenticated: true, path: "/modules/" },
-  "progress": { method: "GET", authenticated: true, path: "/progress/" },
-  "docs/dictionary": { method: "GET", authenticated: false, path: "/docs/dictionary" },
-  "teacher/metrics": { method: "GET", authenticated: true, path: "/teacher/metrics" },
-  "runner/run": { method: "POST", authenticated: true, path: "/runner/run" },
-  "runner/transpile": { method: "POST", authenticated: true, path: "/runner/transpile" },
+const allowedRoutes: Record<string, AllowedRoute> = {
+  "modules": { methods: ["GET"], authenticated: true, path: "/modules/" },
+  "progress": { methods: ["GET"], authenticated: true, path: "/progress/" },
+  "docs/dictionary": { methods: ["GET"], authenticated: false, path: "/docs/dictionary" },
+  "teacher/metrics": { methods: ["GET"], authenticated: true, path: "/teacher/metrics" },
+  "admin/summary": { methods: ["GET"], authenticated: true, path: "/admin/summary" },
+  "admin/users": { methods: ["GET", "POST"], authenticated: true, path: "/admin/users" },
+  "runner/run": { methods: ["POST"], authenticated: true, path: "/runner/run" },
+  "runner/transpile": { methods: ["POST"], authenticated: true, path: "/runner/transpile" },
 };
 
 function getAllowedRoute(path: string[]) {
@@ -24,15 +33,18 @@ function getAllowedRoute(path: string[]) {
     ? allowedRoutes[requestedPath]
     : undefined;
   if (staticRoute) return staticRoute;
+  if (/^admin\/users\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedPath)) {
+    return { methods: ["PATCH"], authenticated: true, path: `/${requestedPath}` };
+  }
   if (/^runner\/submit-challenge\/\d+$/.test(requestedPath)) {
-    return { method: "POST" as const, authenticated: true, path: `/${requestedPath}` };
+    return { methods: ["POST"], authenticated: true, path: `/${requestedPath}` };
   }
   return null;
 }
 
-async function proxyRequest(request: Request, path: string[], method: "GET" | "POST") {
+async function proxyRequest(request: Request, path: string[], method: BackendMethod) {
   const route = getAllowedRoute(path);
-  if (!route || route.method !== method) {
+  if (!route || !route.methods.includes(method)) {
     return Response.json({ message: "Endpoint não encontrado." }, { status: 404 });
   }
 
@@ -45,7 +57,7 @@ async function proxyRequest(request: Request, path: string[], method: "GET" | "P
   if (route.authenticated && token) headers.set("Authorization", `Bearer ${token}`);
 
   let body: string | undefined;
-  if (method === "POST") {
+  if (method !== "GET") {
     const contentType = request.headers.get("content-type")?.split(";")[0].trim();
     if (contentType !== "application/json") {
       return Response.json({ message: "O endpoint aceita somente JSON." }, { status: 415 });
@@ -116,4 +128,9 @@ export async function GET(request: Request, context: BackendRouteContext) {
 export async function POST(request: Request, context: BackendRouteContext) {
   const { path } = await context.params;
   return proxyRequest(request, path, "POST");
+}
+
+export async function PATCH(request: Request, context: BackendRouteContext) {
+  const { path } = await context.params;
+  return proxyRequest(request, path, "PATCH");
 }

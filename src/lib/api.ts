@@ -11,7 +11,8 @@ export interface ApiUser {
   id: string;
   name: string;
   email: string;
-  role: "aluno" | "professor";
+  role: "aluno" | "professor" | "admin";
+  is_active: boolean;
   xp: number;
   streak_days: number;
   created_at: string;
@@ -95,6 +96,46 @@ export interface DictionaryEntry {
   description: string;
 }
 
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: "aluno" | "professor";
+  is_active: boolean;
+  created_at: string;
+  last_login: string | null;
+}
+
+export interface AdminUserFilters {
+  search?: string;
+  role?: "aluno" | "professor";
+  is_active?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface AdminUserInput {
+  name: string;
+  email: string;
+  role: "aluno" | "professor";
+  password: string;
+}
+
+export interface AdminUserUpdate {
+  name?: string;
+  email?: string;
+  role?: "aluno" | "professor";
+  is_active?: boolean;
+  password?: string;
+}
+
+export interface AdminSummary {
+  total_users: number;
+  students: number;
+  teachers: number;
+  inactive_users: number;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -167,6 +208,36 @@ export function getProgress(): Promise<ProgressRecord[]> {
 
 export function getTeacherMetrics(): Promise<TeacherMetrics> {
   return apiFetch<TeacherMetrics>("/teacher/metrics");
+}
+
+export function getAdminSummary(): Promise<AdminSummary> {
+  return apiFetch<AdminSummary>("/admin/summary");
+}
+
+export function getAdminUsers(
+  filters: AdminUserFilters = {},
+): Promise<{ items: AdminUser[]; total: number }> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const queryString = query.toString();
+  const suffix = queryString ? `?${queryString}` : "";
+  return apiFetch<{ items: AdminUser[]; total: number }>(`/admin/users${suffix}`);
+}
+
+export function createAdminUser(input: AdminUserInput): Promise<AdminUser> {
+  return apiFetch<AdminUser>("/admin/users", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminUser(id: string, input: AdminUserUpdate): Promise<AdminUser> {
+  return apiFetch<AdminUser>(`/admin/users/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
 }
 
 export function getDictionary(): Promise<{ entries: DictionaryEntry[]; total: number }> {

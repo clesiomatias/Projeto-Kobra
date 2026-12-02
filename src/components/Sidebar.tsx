@@ -11,6 +11,7 @@ const navItems = [
   { href: "/ide", icon: "code", label: "Code Editor" },
   { href: "/dashboard#conquistas", icon: "workspace_premium", label: "Achievements" },
   { href: "/professor", icon: "analytics", label: "Teacher Panel" },
+  { href: "/admin", icon: "admin_panel_settings", label: "Admin Panel" },
 ];
 
 interface SidebarProps {
@@ -55,14 +56,22 @@ export default function Sidebar({ activeItem }: SidebarProps) {
         <div className="min-w-0">
           <p className="text-xs font-semibold text-[#d4e4fa] truncate font-[Inter]">{user?.name ?? "—"}</p>
           <p className="text-[10px] text-[#c2cf47] font-[JetBrains_Mono]">
-            {user?.role === "professor" ? "Professor" : `${user?.xp ?? 0} XP`}
+            {user?.role === "admin"
+              ? "Administrador"
+              : user?.role === "professor"
+                ? "Professor"
+                : `${user?.xp ?? 0} XP`}
           </p>
         </div>
       </div>
 
       <nav className="flex flex-col gap-1 flex-1">
         {navItems
-          .filter((item) => item.label !== "Teacher Panel" || user?.role === "professor")
+          .filter((item) => {
+            if (item.label === "Teacher Panel") return user?.role === "professor" || user?.role === "admin";
+            if (item.label === "Admin Panel") return user?.role === "admin";
+            return true;
+          })
           .map((item) => {
             const isActive = activeItem === item.label || (pathname === item.href && item.label === "Dashboard");
             return (

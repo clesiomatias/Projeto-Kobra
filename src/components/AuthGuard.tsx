@@ -5,20 +5,22 @@ import { useAuth } from "@/context/AuthContext";
 
 interface AuthGuardProps {
   children: React.ReactNode;
-  requiredRole?: "aluno" | "professor";
+  requiredRole?: "aluno" | "professor" | "admin";
 }
 
 export default function AuthGuard({ children, requiredRole }: AuthGuardProps) {
   const { user, loading, sessionError, refreshUser } = useAuth();
   const router = useRouter();
+  const hasRequiredRole = user?.role === requiredRole
+    || (requiredRole === "professor" && user?.role === "admin");
 
   useEffect(() => {
     if (!loading && !sessionError && !user) {
       router.replace("/login");
-    } else if (!loading && !sessionError && user && requiredRole && user.role !== requiredRole) {
+    } else if (!loading && !sessionError && user && requiredRole && !hasRequiredRole) {
       router.replace("/dashboard");
     }
-  }, [user, loading, sessionError, requiredRole, router]);
+  }, [user, loading, sessionError, requiredRole, hasRequiredRole, router]);
 
   if (loading) {
     return (
@@ -49,7 +51,7 @@ export default function AuthGuard({ children, requiredRole }: AuthGuardProps) {
   }
 
   if (!user) return null;
-  if (requiredRole && user.role !== requiredRole) return null;
+  if (requiredRole && !hasRequiredRole) return null;
 
   return <>{children}</>;
 }

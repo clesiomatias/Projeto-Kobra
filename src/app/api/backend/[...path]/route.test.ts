@@ -11,7 +11,7 @@ vi.mock("@/lib/server-auth", () => ({
   clearSessionToken: mocks.clearSessionToken,
 }));
 
-import { GET, POST } from "./route";
+import { GET, PATCH, POST } from "./route";
 
 describe("backend API proxy", () => {
   beforeEach(() => {
@@ -42,6 +42,54 @@ describe("backend API proxy", () => {
     );
 
     expect(response.status).toBe(200);
+  });
+
+  it("forwards admin user creation with the session token", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      expect(init.method).toBe("POST");
+      expect((init.headers as Headers).get("Authorization")).toBe("Bearer token-123");
+      return Response.json({ id: "1", role: "aluno" }, { status: 201 });
+    }));
+
+    const response = await POST(
+      new Request("https://kobra.example/api/backend/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Aluno", email: "aluno@example.com" }),
+      }),
+      { params: Promise.resolve({ path: ["admin", "users"] }) },
+    );
+
+    expect(response.status).toBe(201);
+  });
+
+  it("allows only UUID targets for admin user updates", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      expect(init.method).toBe("PATCH");
+      expect((init.headers as Headers).get("Authorization")).toBe("Bearer token-123");
+      return Response.json({ id: "123", is_active: false });
+    }));
+
+    const response = await PATCH(
+      new Request("https://kobra.example/api/backend/admin/users/123e4567-e89b-12d3-a456-426614174000", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: false }),
+      }),
+      { params: Promise.resolve({ path: ["admin", "users", "123e4567-e89b-12d3-a456-426614174000"] }) },
+    );
+
+    expect(response.status).toBe(200);
+
+    const invalidResponse = await PATCH(
+      new Request("https://kobra.example/api/backend/admin/users/not-a-uuid", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: false }),
+      }),
+      { params: Promise.resolve({ path: ["admin", "users", "not-a-uuid"] }) },
+    );
+    expect(invalidResponse.status).toBe(404);
   });
 
   it("rejects invalid runner payloads", async () => {
