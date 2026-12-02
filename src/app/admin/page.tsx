@@ -408,7 +408,7 @@ export default function AdminPage() {
 
       {editingUser && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
-          <section role="dialog" aria-modal="true" aria-labelledby="edit-user-title" className="w-full max-w-lg rounded-2xl border border-[#43474e] bg-[#122131] p-6 shadow-xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="edit-user-title" className="w-full max-w-[32rem] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-[#43474e] bg-[#122131] p-6 shadow-xl">
             <h2 id="edit-user-title" className="text-xl font-bold text-[#abc8f4]">Editar conta</h2>
             {error && <p role="alert" className="mt-3 text-sm text-[#ffb4ab]">{error}</p>}
             <form onSubmit={handleUpdate} className="mt-5 flex flex-col gap-4">
