@@ -1,9 +1,9 @@
+import { execFile } from 'node:child_process';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
-const { exec } = require('child_process');
-const path = require('path');
 
 export function activate(context: vscode.ExtensionContext) {
-    let disposable = vscode.commands.registerCommand('kobra.run', () => {
+    const disposable = vscode.commands.registerCommand('kobra.run', () => {
         const editor = vscode.window.activeTextEditor;
         if (!editor) {
             vscode.window.showErrorMessage('Nenhum arquivo Kobra aberto');
@@ -20,11 +20,13 @@ export function activate(context: vscode.ExtensionContext) {
         const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
         const cwd = workspaceFolder ? workspaceFolder.uri.fsPath : path.dirname(filePath);
         
-        document.save();
+        void document.save();
 
-        const command = `python3 kobra.py "${filePath}"`;
-        
-        exec(command, { cwd }, (error: any, stdout: any, stderr: any) => {
+        execFile('python3', ['kobra.py', filePath], { cwd, encoding: 'utf8' }, (
+            error,
+            stdout,
+            stderr,
+        ) => {
             if (error) {
                 vscode.window.showErrorMessage(`Erro ao executar Kobra: ${error.message}`);
                 return;

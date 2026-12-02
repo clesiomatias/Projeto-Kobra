@@ -62,7 +62,7 @@
   "activationEvents": [
     "onLanguage:kobra"
   ],
-  "main": "./src/extension.js",
+  "main": "./out/extension.js",
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./"

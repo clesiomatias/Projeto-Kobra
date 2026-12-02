@@ -1,11 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deactivate = exports.activate = void 0;
+exports.activate = activate;
+exports.deactivate = deactivate;
+const node_child_process_1 = require("node:child_process");
+const path = require("node:path");
 const vscode = require("vscode");
-const { exec } = require('child_process');
-const path = require('path');
 function activate(context) {
-    let disposable = vscode.commands.registerCommand('kobra.run', () => {
+    const disposable = vscode.commands.registerCommand('kobra.run', () => {
         const editor = vscode.window.activeTextEditor;
         if (!editor) {
             vscode.window.showErrorMessage('Nenhum arquivo Kobra aberto');
@@ -19,9 +20,8 @@ function activate(context) {
         const filePath = document.fileName;
         const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
         const cwd = workspaceFolder ? workspaceFolder.uri.fsPath : path.dirname(filePath);
-        document.save();
-        const command = `python3 kobra.py "${filePath}"`;
-        exec(command, { cwd }, (error, stdout, stderr) => {
+        void document.save();
+        (0, node_child_process_1.execFile)('python3', ['kobra.py', filePath], { cwd, encoding: 'utf8' }, (error, stdout, stderr) => {
             if (error) {
                 vscode.window.showErrorMessage(`Erro ao executar Kobra: ${error.message}`);
                 return;
@@ -38,7 +38,5 @@ function activate(context) {
     });
     context.subscriptions.push(disposable);
 }
-exports.activate = activate;
 function deactivate() { }
-exports.deactivate = deactivate;
 //# sourceMappingURL=extension.js.map
