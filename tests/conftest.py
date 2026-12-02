@@ -23,7 +23,9 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.core.config import settings
+from app.core.security import create_access_token, hash_password
 from app.db.session import get_db
+from app.db.models import User, UserRole
 from app.main import app
 
 
@@ -81,17 +83,30 @@ async def client(db_session: AsyncSession) -> AsyncClient:
 
 
 @pytest_asyncio.fixture
-async def auth_headers(client: AsyncClient) -> dict:
+async def auth_headers(db_session: AsyncSession) -> dict:
     """Registra e autentica um usuário de teste, retorna headers com JWT."""
-    await client.post("/api/v1/auth/register", json={
-        "name": "Teste Kobra",
-        "email": "teste@kobra.dev",
-        "password": "kobra@2026",
-    })
-    # OAuth2PasswordRequestForm exige form data, não JSON
-    resp = await client.post("/api/v1/auth/login", data={
-        "username": "teste@kobra.dev",
-        "password": "kobra@2026",
-    })
-    token = resp.json()["access_token"]
+    user = User(
+        name="Teste Kobra",
+        email="teste@kobra.dev",
+        hashed_password=hash_password("kobra@2026"),
+        role=UserRole.aluno,
+    )
+    db_session.add(user)
+    await db_session.flush()
+    token = create_access_token(user.id)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest_asyncio.fixture
+async def admin_headers(db_session: AsyncSession) -> dict:
+    """Cria um administrador isolado para testar rotas protegidas."""
+    user = User(
+        name="Admin de Teste",
+        email="admin-teste@kobra.dev",
+        hashed_password=hash_password("admin-password-test"),
+        role=UserRole.admin,
+    )
+    db_session.add(user)
+    await db_session.flush()
+    token = create_access_token(user.id)
     return {"Authorization": f"Bearer {token}"}

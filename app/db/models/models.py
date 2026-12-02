@@ -18,6 +18,7 @@ def utcnow() -> datetime:
 class UserRole(str, PyEnum):
     aluno = "aluno"
     professor = "professor"
+    admin = "admin"
 
 
 class ChallengeStatus(str, PyEnum):
@@ -34,7 +35,8 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.aluno, nullable=False)
+    role: Mapped[UserRole] = mapped_column(Enum(UserRole, name="userrole"), default=UserRole.aluno, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
     xp: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     streak_days: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

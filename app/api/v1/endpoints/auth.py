@@ -5,13 +5,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import User, UserBadge
 from app.db.session import get_db
 from app.schemas.schemas import RegisterIn, TokenOut, UserOut, BadgeOut
-from app.services.auth_service import register_user, authenticate_user, get_current_user
+from app.services.auth_service import (
+    authenticate_user,
+    get_current_user,
+    register_user,
+    require_admin,
+)
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
-async def register(data: RegisterIn, db: AsyncSession = Depends(get_db)):
+async def register(
+    data: RegisterIn,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
     return await register_user(data, db)
 
 
@@ -39,6 +48,7 @@ async def me(user: User = Depends(get_current_user)):
         name=user.name,
         email=user.email,
         role=user.role,
+        is_active=user.is_active,
         xp=user.xp,
         streak_days=user.streak_days,
         created_at=user.created_at,

@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str
 
     CORS_ORIGINS: str = "http://localhost:3000"
+    BOOTSTRAP_ADMIN_EMAIL: str | None = None
+    BOOTSTRAP_ADMIN_PASSWORD: str | None = None
 
     SANDBOX_TIMEOUT_SECONDS: int = 3
     SANDBOX_MAX_OUTPUT_CHARS: int = 4096

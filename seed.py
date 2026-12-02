@@ -43,13 +43,13 @@ from app.db.models import (
 
 ADMIN = {
     "name": "Administrador Kobra",
-    "email": "admin@kobra.dev",
-    "password": os.environ.get("KOBRA_ADMIN_PASSWORD", ""),
-    "role": UserRole.professor,
+    "email": settings.BOOTSTRAP_ADMIN_EMAIL or "admin@kobra.dev",
+    "password": settings.BOOTSTRAP_ADMIN_PASSWORD or os.environ.get("KOBRA_ADMIN_PASSWORD", ""),
+    "role": UserRole.admin,
 }
 
 if not ADMIN["password"]:
-    raise RuntimeError("Defina KOBRA_ADMIN_PASSWORD no ambiente antes de executar o seed.")
+    raise RuntimeError("Defina BOOTSTRAP_ADMIN_PASSWORD no ambiente antes de executar o seed.")
 
 BADGES = [
     {"name": "Primeiro Passo",    "description": "Completou o primeiro desafio",      "icon_slug": "star",     "xp_required": 50},
@@ -315,6 +315,9 @@ async def seed_admin(db: AsyncSession) -> None:
         await db.flush()
         print(f"  ✓ Admin criado: {ADMIN['email']}")
     else:
+        if exists.role != UserRole.admin:
+            exists.role = UserRole.admin
+            await db.flush()
         print(f"  · Admin já existe: {ADMIN['email']}")
 
 

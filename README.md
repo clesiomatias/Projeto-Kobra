@@ -21,6 +21,20 @@
 
 O **Projeto Kobra** visa adaptar a linguagem de programação Python para o português, facilitando o aprendizado de programação para falantes nativos da língua. O projeto oferece um interpretador completo que traduz comandos em português para Python.
 
+## Primeiro administrador
+
+Para provisionar o primeiro administrador em produção, configure `BOOTSTRAP_ADMIN_EMAIL` e
+`BOOTSTRAP_ADMIN_PASSWORD` nas variáveis de ambiente do Render antes do deploy. Use uma senha
+forte com 12 a 72 caracteres. O backend cria ou promove a conta somente se ainda não houver
+um administrador; se o e-mail já existir, a senha configurada no bootstrap será aplicada.
+
+Depois de confirmar o primeiro acesso em `/admin`, remova as duas variáveis do Render e faça
+um novo deploy. Não coloque a senha no repositório, no frontend ou em mensagens.
+
+O painel `/admin` permite cadastrar, listar, editar e desativar contas de alunos e professores.
+O administrador define a senha inicial e deve entregá-la diretamente ao usuário. O endpoint
+de cadastro público exige autenticação administrativa.
+
 ---
 
 ## 🎯 Objetivo

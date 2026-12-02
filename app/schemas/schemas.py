@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
@@ -39,10 +39,52 @@ class UserOut(BaseModel):
     name: str
     email: str
     role: str
+    is_active: bool
     xp: int
     streak_days: int
     created_at: datetime
     badges: list[BadgeOut] = []
+
+
+class AdminUserCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    role: Literal["aluno", "professor"]
+    password: str = Field(min_length=12, max_length=72)
+
+
+class AdminUserUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    email: EmailStr | None = None
+    role: Literal["aluno", "professor"] | None = None
+    is_active: bool | None = None
+    password: str | None = Field(default=None, min_length=12, max_length=72)
+
+
+class AdminUserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    email: str
+    role: Literal["aluno", "professor"]
+    is_active: bool
+    created_at: datetime
+    last_login: datetime | None
+
+
+class AdminUserPageOut(BaseModel):
+    items: list[AdminUserOut]
+    total: int
+
+
+class AdminSummaryOut(BaseModel):
+    total_users: int
+    students: int
+    teachers: int
+    inactive_users: int
 
 
 # ─── Runner ───────────────────────────────────────────────────────────────────
