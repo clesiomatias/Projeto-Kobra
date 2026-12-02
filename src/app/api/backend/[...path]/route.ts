@@ -8,7 +8,7 @@ type BackendRouteContext = {
   params: Promise<{ path: string[] }>;
 };
 
-type BackendMethod = "GET" | "POST" | "PATCH";
+type BackendMethod = "GET" | "POST" | "PATCH" | "DELETE";
 type AllowedRoute = {
   methods: BackendMethod[];
   authenticated: boolean;
@@ -34,7 +34,7 @@ function getAllowedRoute(path: string[]) {
     : undefined;
   if (staticRoute) return staticRoute;
   if (/^admin\/users\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedPath)) {
-    return { methods: ["PATCH"], authenticated: true, path: `/${requestedPath}` };
+    return { methods: ["PATCH", "DELETE"], authenticated: true, path: `/${requestedPath}` };
   }
   if (/^runner\/submit-challenge\/\d+$/.test(requestedPath)) {
     return { methods: ["POST"], authenticated: true, path: `/${requestedPath}` };
@@ -57,7 +57,7 @@ async function proxyRequest(request: Request, path: string[], method: BackendMet
   if (route.authenticated && token) headers.set("Authorization", `Bearer ${token}`);
 
   let body: string | undefined;
-  if (method !== "GET") {
+  if (method === "POST" || method === "PATCH") {
     const contentType = request.headers.get("content-type")?.split(";")[0].trim();
     if (contentType !== "application/json") {
       return Response.json({ message: "O endpoint aceita somente JSON." }, { status: 415 });
@@ -133,4 +133,9 @@ export async function POST(request: Request, context: BackendRouteContext) {
 export async function PATCH(request: Request, context: BackendRouteContext) {
   const { path } = await context.params;
   return proxyRequest(request, path, "PATCH");
+}
+
+export async function DELETE(request: Request, context: BackendRouteContext) {
+  const { path } = await context.params;
+  return proxyRequest(request, path, "DELETE");
 }

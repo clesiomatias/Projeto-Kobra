@@ -10,6 +10,7 @@ import {
   AdminUserInput,
   AdminUserUpdate,
   createAdminUser,
+  deleteAdminUser,
   getAdminSummary,
   getAdminUsers,
   updateAdminUser,
@@ -58,6 +59,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -158,6 +160,7 @@ export default function AdminPage() {
 
   function beginEdit(user: AdminUser) {
     setEditingUser(user);
+    setConfirmingDeletion(false);
     setEditForm({
       name: user.name,
       email: user.email,
@@ -189,6 +192,25 @@ export default function AdminPage() {
       await refreshData();
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : "Não foi possível atualizar a conta.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteUser() {
+    if (!editingUser) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await deleteAdminUser(editingUser.id);
+      setConfirmingDeletion(false);
+      setEditingUser(null);
+      setNotice("Conta e dados vinculados excluídos permanentemente.");
+      await refreshData();
+    } catch (deleteError) {
+      setConfirmingDeletion(false);
+      setError(deleteError instanceof Error ? deleteError.message : "Não foi possível excluir a conta.");
     } finally {
       setSaving(false);
     }
@@ -468,8 +490,20 @@ export default function AdminPage() {
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setEditingUser(null)}
-                  className="rounded-lg border border-[#526179] px-4 py-2 text-sm font-semibold"
+                  disabled={saving}
+                  onClick={() => setConfirmingDeletion(true)}
+                  className="mr-auto rounded-lg border border-[#ffb4ab]/60 px-4 py-2 text-sm font-semibold text-[#ffb4ab] disabled:opacity-50"
+                >
+                  Excluir conta
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    setConfirmingDeletion(false);
+                    setEditingUser(null);
+                  }}
+                  className="rounded-lg border border-[#526179] px-4 py-2 text-sm font-semibold disabled:opacity-50"
                 >
                   Cancelar
                 </button>
@@ -482,6 +516,42 @@ export default function AdminPage() {
                 </button>
               </div>
             </form>
+          </section>
+        </div>
+      )}
+      {editingUser && confirmingDeletion && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-user-title"
+            aria-describedby="delete-user-description"
+            className="w-full max-w-[32rem] rounded-2xl border border-[#43474e] bg-[#122131] p-6 shadow-xl"
+          >
+            <h2 id="delete-user-title" className="text-xl font-bold text-[#ffb4ab]">
+              Excluir conta permanentemente?
+            </h2>
+            <p id="delete-user-description" className="mt-3 text-sm text-[#d4e4fa]">
+              A conta de {editingUser.name}, incluindo o progresso e as conquistas, será apagada. Esta ação não pode ser desfeita.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setConfirmingDeletion(false)}
+                className="rounded-lg border border-[#526179] px-4 py-2 text-sm font-semibold disabled:opacity-50"
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleDeleteUser()}
+                className="rounded-lg bg-[#ba1a1a] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {saving ? "Excluindo..." : "Excluir permanentemente"}
+              </button>
+            </div>
           </section>
         </div>
       )}

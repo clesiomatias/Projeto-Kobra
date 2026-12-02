@@ -240,6 +240,12 @@ export function updateAdminUser(id: string, input: AdminUserUpdate): Promise<Adm
   });
 }
 
+export function deleteAdminUser(id: string): Promise<{ message: string }> {
+  return apiFetch<{ message: string }>(`/admin/users/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export function getDictionary(): Promise<{ entries: DictionaryEntry[]; total: number }> {
   return apiFetch<{ entries: DictionaryEntry[]; total: number }>("/docs/dictionary");
 }

@@ -11,7 +11,7 @@ vi.mock("@/lib/server-auth", () => ({
   clearSessionToken: mocks.clearSessionToken,
 }));
 
-import { GET, PATCH, POST } from "./route";
+import { DELETE, GET, PATCH, POST } from "./route";
 
 describe("backend API proxy", () => {
   beforeEach(() => {
@@ -90,6 +90,24 @@ describe("backend API proxy", () => {
       { params: Promise.resolve({ path: ["admin", "users", "not-a-uuid"] }) },
     );
     expect(invalidResponse.status).toBe(404);
+  });
+
+  it("forwards admin user deletion with the session token", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+      expect(init.method).toBe("DELETE");
+      expect(init.body).toBeUndefined();
+      expect((init.headers as Headers).get("Authorization")).toBe("Bearer token-123");
+      return Response.json({ message: "Conta excluída permanentemente." });
+    }));
+
+    const response = await DELETE(
+      new Request("https://kobra.example/api/backend/admin/users/123e4567-e89b-12d3-a456-426614174000", {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ path: ["admin", "users", "123e4567-e89b-12d3-a456-426614174000"] }) },
+    );
+
+    expect(response.status).toBe(200);
   });
 
   it("rejects invalid runner payloads", async () => {
