@@ -1,0 +1,17 @@
+KOBRA_KEYWORD_MAP = {
+    "se": "if",
+    "senaose": "elif",
+    "senao": "else",
+    "enquanto": "while",
+    "para": "for",
+    "em": "in",
+    "intervalo": "range",
+    "definir": "def",
+    "retornar": "return",
+    "Verdadeiro": "True",
+    "Falso": "False",
+    "Nulo": "None",
+    "e": "and",
+    "ou": "or",
+    "nao": "not",
+}

@@ -1,0 +1,23 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kobra_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kobra
+      POSTGRES_PASSWORD: kobra2026
+      POSTGRES_DB: kobra
+    ports:
+      - "5432:5432"
+    volumes:
+      - kobra_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kobra -d kobra"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  kobra_pgdata:
