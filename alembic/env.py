@@ -13,8 +13,9 @@ from app.db.models import *  # noqa: F401, F403
 
 config = context.config
 
-# Lê DATABASE_URL do ambiente (sobrescreve alembic.ini)
-config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+# Use a conexão direta do Neon para migrações; a aplicação usa a URL pooled.
+database_url = os.environ.get("DATABASE_URL_UNPOOLED") or os.environ["DATABASE_URL"]
+config.set_main_option("sqlalchemy.url", database_url)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
