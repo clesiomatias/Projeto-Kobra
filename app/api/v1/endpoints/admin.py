@@ -163,3 +163,22 @@ async def update_user(
         raise HTTPException(status_code=409, detail="E-mail já cadastrado.") from error
     await db.refresh(user)
     return user
+
+
+@router.delete("/users/{user_id}")
+async def delete_user(
+    user_id: UUID,
+    _: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    user = await db.scalar(
+        select(User)
+        .where(User.id == user_id, User.role.in_(MANAGED_ROLES))
+        .limit(1)
+    )
+    if user is None:
+        raise HTTPException(status_code=404, detail="Conta não encontrada.")
+
+    await db.delete(user)
+    await db.commit()
+    return {"message": "Conta excluída permanentemente."}
