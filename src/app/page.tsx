@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 const publicNavLinks = [
   { label: "Sobre", href: "#sobre" },
   { label: "Dicionário", href: "/dicionario" },
+  { label: "Testar Kobra", href: "/playground" },
 ];
 
 export default function LandingPage() {
@@ -67,9 +68,13 @@ export default function LandingPage() {
             <p className="text-base text-[#c3c6cf] max-w-[540px] leading-relaxed">
               O Projeto Kobra remove a barreira do idioma no ensino de lógica de programação. Uma linguagem com sintaxe em português que prepara os alunos para fazerem a transição fluida para linguagens de mercado como Python.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 mt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 mt-2">
               <Link href="/login" className="flex items-center justify-center gap-2 text-xs font-bold text-[#0F172A] bg-[#c2cf47] hover:opacity-90 px-10 py-4 rounded-lg transition-all hover:shadow-[0_0_15px_rgba(212,225,87,0.4)] active:scale-95 uppercase tracking-widest font-[JetBrains_Mono]">
                 Comece a Aprender
+              </Link>
+              <Link href="/playground" className="flex items-center justify-center gap-2 text-xs font-bold text-[#d4e4fa] bg-[#2B5B84] hover:opacity-90 px-8 py-4 rounded-lg transition-all active:scale-95 border border-[#abc8f4]/40 uppercase tracking-widest font-[JetBrains_Mono]">
+                <span className="material-symbols-outlined text-base">play_arrow</span>
+                Testar Kobra
               </Link>
               <Link href="/dicionario" className="flex items-center justify-center gap-2 text-xs font-semibold text-[#abc8f4] bg-[#2B5B84] hover:opacity-80 px-10 py-4 rounded-lg transition-all active:scale-95 border border-[#334155] uppercase tracking-widest font-[JetBrains_Mono]">
                 <span className="material-symbols-outlined text-base">book</span>

@@ -4,7 +4,12 @@ import Image from "next/image";
 import Sidebar from "@/components/Sidebar";
 import BottomNav from "@/components/BottomNav";
 import AuthGuard from "@/components/AuthGuard";
-import { getTeacherMetrics, TeacherMetrics } from "@/lib/api";
+import {
+  getTeacherClasses,
+  getTeacherMetrics,
+  TeacherClass,
+  TeacherMetrics,
+} from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 const defaultBottomNavItems = [
@@ -27,6 +32,10 @@ function formatLastLogin(value: string | null): string {
 export default function ProfessorPage() {
   const { user } = useAuth();
   const [metrics, setMetrics] = useState<TeacherMetrics | null>(null);
+  const [classes, setClasses] = useState<TeacherClass[]>([]);
+  const [schoolFilter, setSchoolFilter] = useState("");
+  const [classFilter, setClassFilter] = useState("");
+  const [yearFilter, setYearFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -34,31 +43,64 @@ export default function ProfessorPage() {
   const loadMetrics = useCallback(async () => {
     setLoading(true);
     setError("");
+    const filters: { school_id?: number; class_id?: number; academic_year?: number } = {};
+    if (schoolFilter) filters.school_id = Number(schoolFilter);
+    if (classFilter) filters.class_id = Number(classFilter);
+    if (yearFilter !== "all") filters.academic_year = Number(yearFilter);
     try {
-      setMetrics(await getTeacherMetrics());
+      setMetrics(await getTeacherMetrics(filters));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar os dados dos alunos.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [classFilter, schoolFilter, yearFilter]);
 
   useEffect(() => {
     let active = true;
-    getTeacherMetrics()
+    getTeacherClasses()
       .then((result) => {
-        if (active) setMetrics(result);
+        if (active) {
+          setClasses(result);
+          const currentYear = String(new Date().getFullYear());
+          if (user?.role === "admin") {
+            setYearFilter("all");
+          } else {
+            let defaultYear = "all";
+            if (result.some((classroom) => String(classroom.academic_year) === currentYear)) {
+              defaultYear = currentYear;
+            } else if (result.length) {
+              defaultYear = String(Math.max(...result.map((item) => item.academic_year)));
+            }
+            setYearFilter(defaultYear);
+          }
+        }
       })
       .catch((loadError: unknown) => {
         if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar os dados dos alunos.");
+          setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar as turmas.");
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [user?.role]);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadMetrics);
+  }, [loadMetrics]);
+
+  const years = useMemo(
+    () => [...new Set(classes.map((classroom) => classroom.academic_year))].sort((a, b) => b - a),
+    [classes],
+  );
+  const schools = useMemo(() => {
+    const uniqueSchools = new Map<number, string>();
+    classes.forEach((classroom) => uniqueSchools.set(classroom.school_id, classroom.school_name));
+    return [...uniqueSchools].map(([id, name]) => ({ id, name }));
+  }, [classes]);
+  const filteredClasses = classes.filter((classroom) =>
+    (!schoolFilter || classroom.school_id === Number(schoolFilter))
+    && (yearFilter === "all" || classroom.academic_year === Number(yearFilter)),
+  );
 
   const students = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("pt-BR");
@@ -81,7 +123,7 @@ export default function ProfessorPage() {
             <div>
               <h1 className="text-3xl font-bold text-[#abc8f4]">Painel do professor</h1>
               <p className="mt-1 text-xs uppercase tracking-widest text-[#8d9199]">
-                Métricas gerais da plataforma · dados atualizados pela API
+                Métricas restritas às turmas atribuídas · dados atualizados pela API
               </p>
             </div>
           </header>
@@ -89,8 +131,54 @@ export default function ProfessorPage() {
           <div className="flex flex-1 flex-col gap-8 p-6 md:p-10">
             <div className="md:hidden">
               <h1 className="text-3xl font-bold">Visão geral</h1>
-              <p className="mt-1 text-sm text-[#8d9199]">Métricas gerais da plataforma</p>
+              <p className="mt-1 text-sm text-[#8d9199]">Métricas das turmas atribuídas</p>
             </div>
+
+            <section aria-label="Filtros de desempenho" className="grid gap-4 rounded-xl border border-[#334155] bg-[#1E293B] p-5 md:grid-cols-3">
+              <label className="text-xs font-semibold uppercase tracking-widest text-[#c3c6cf]">
+                Escola
+                <select
+                  value={schoolFilter}
+                  onChange={(event) => {
+                    setSchoolFilter(event.target.value);
+                    setClassFilter("");
+                  }}
+                  className="mt-2 w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2 text-sm normal-case tracking-normal"
+                >
+                  <option value="">Todas as escolas acessíveis</option>
+                  {schools.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-widest text-[#c3c6cf]">
+                Turma
+                <select
+                  value={classFilter}
+                  onChange={(event) => setClassFilter(event.target.value)}
+                  className="mt-2 w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2 text-sm normal-case tracking-normal"
+                >
+                  <option value="">Todas as turmas acessíveis</option>
+                  {filteredClasses.map((classroom) => (
+                    <option key={classroom.id} value={classroom.id}>
+                      {classroom.name} · {classroom.school_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-widest text-[#c3c6cf]">
+                Ano letivo
+                <select
+                  value={yearFilter}
+                  onChange={(event) => {
+                    setYearFilter(event.target.value);
+                    setClassFilter("");
+                  }}
+                  className="mt-2 w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-2 text-sm normal-case tracking-normal"
+                >
+                  <option value="all">Todos os anos</option>
+                  {years.map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+              </label>
+            </section>
 
             {error && (
               <div role="alert" className="flex items-center justify-between gap-4 rounded-lg border border-[#ffb4ab]/40 bg-[#93000a]/20 p-4">
@@ -118,7 +206,11 @@ export default function ProfessorPage() {
               <div className="flex flex-col gap-4 border-b border-[#334155] bg-[#233143] p-5 md:flex-row md:items-center md:justify-between">
                 <div>
                   <h2 className="text-lg font-bold">Estudantes</h2>
-                  <p className="text-xs text-[#8d9199]">O backend fornece métricas de todos os alunos da plataforma.</p>
+                  <p className="text-xs text-[#8d9199]">
+                    {user?.role === "admin"
+                      ? "Administradores podem consultar todas as escolas."
+                      : "Apenas estudantes matriculados nas turmas atribuídas a você são exibidos."}
+                  </p>
                 </div>
                 <label className="relative w-full md:w-96">
                   <span className="sr-only">Buscar estudantes</span>

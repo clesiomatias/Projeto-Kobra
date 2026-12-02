@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import AuthGuard from "@/components/AuthGuard";
 import BottomNav from "@/components/BottomNav";
 import Sidebar from "@/components/Sidebar";
@@ -229,8 +230,19 @@ export default function AdminPage() {
           <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 p-6 pb-28 md:p-10">
             <header>
               <h1 className="text-3xl font-bold text-[#abc8f4]">Painel administrativo</h1>
-              <p className="mt-1 text-sm text-[#8d9199]">Gerencie as contas de alunos e professores.</p>
+              <p className="mt-1 text-sm text-[#8d9199]">Gerencie contas, escolas e turmas.</p>
             </header>
+
+            <Link
+              href="/admin/turmas"
+              className="flex items-center justify-between gap-4 rounded-xl border border-[#334155] bg-[#1E293B] p-5 transition-colors hover:border-[#abc8f4]/60"
+            >
+              <span>
+                <span className="block font-bold text-[#d4e4fa]">Gestão de escolas e turmas</span>
+                <span className="mt-1 block text-sm text-[#8d9199]">Cadastre escolas, organize turmas e vincule alunos e professores.</span>
+              </span>
+              <span className="material-symbols-outlined text-[#c2cf47]">arrow_forward</span>
+            </Link>
 
             {error && (
               <div role="alert" className="flex items-center justify-between gap-4 rounded-lg border border-[#ffb4ab]/40 bg-[#93000a]/20 p-4">

@@ -27,6 +27,20 @@ meio da variável `DATABASE_URL`; o frontend não precisa e não deve receber es
 4. Configure o domínio HTTPS no Netlify.
 5. Faça um novo deploy depois de salvar `API_URL`, pois as Functions recebem os valores de
    ambiente no momento do deploy.
+6. Configure `PLAYGROUND_PROXY_SECRET` no Netlify com o mesmo valor configurado no Render.
+   Gere uma chave forte localmente (por exemplo, `openssl rand -hex 32`) e nunca a prefixe com
+   `NEXT_PUBLIC_`. Faça novo deploy no Netlify e no Render depois de configurar a variável.
+
+O playground público em `/playground` executa somente Kobra e limita a 10 execuções por minuto
+por sessão do navegador. A rota pública depende de `PLAYGROUND_PROXY_SECRET` compartilhado entre
+os servidores Next.js e FastAPI; sem a configuração, a API retorna erro de configuração.
+
+### Escolas, turmas e métricas
+
+No painel `/admin`, use **Gestão de escolas e turmas** para cadastrar escolas, criar turmas por
+ano letivo, matricular alunos e atribuir professores. Cada aluno pode ter somente uma matrícula
+ativa por ano; para transferir, remova o vínculo antigo antes de criar o novo. Professores veem
+no painel `/professor` apenas alunos de suas turmas atribuídas, com filtros por escola, turma e ano.
 
 ### Acesso administrativo
 

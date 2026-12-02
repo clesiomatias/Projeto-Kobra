@@ -89,6 +89,32 @@ export interface TeacherMetrics {
   }[];
 }
 
+export interface TeacherClass {
+  id: number;
+  name: string;
+  school_id: number;
+  school_name: string;
+  academic_year: number;
+}
+
+export interface AdminSchool {
+  id: number;
+  name: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AdminClassroom extends TeacherClass {
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface ClassroomMembers {
+  classroom: AdminClassroom;
+  students: AdminUser[];
+  teachers: AdminUser[];
+}
+
 export interface DictionaryEntry {
   kobra: string;
   python: string;
@@ -175,6 +201,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     credentials: "same-origin",
   });
   if (!response.ok) throw new ApiError(response.status, await parseError(response));
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
@@ -206,8 +233,22 @@ export function getProgress(): Promise<ProgressRecord[]> {
   return apiFetch<ProgressRecord[]>("/progress");
 }
 
-export function getTeacherMetrics(): Promise<TeacherMetrics> {
-  return apiFetch<TeacherMetrics>("/teacher/metrics");
+export function getTeacherClasses(): Promise<TeacherClass[]> {
+  return apiFetch<TeacherClass[]>("/teacher/classes");
+}
+
+export function getTeacherMetrics(filters: {
+  school_id?: number;
+  class_id?: number;
+  academic_year?: number;
+} = {}): Promise<TeacherMetrics> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined) query.set(key, String(value));
+  }
+  const queryString = query.toString();
+  const suffix = queryString ? `?${queryString}` : "";
+  return apiFetch<TeacherMetrics>(`/teacher/metrics${suffix}`);
 }
 
 export function getAdminSummary(): Promise<AdminSummary> {
@@ -246,6 +287,91 @@ export function deleteAdminUser(id: string): Promise<{ message: string }> {
   });
 }
 
+export function getAdminSchools(includeInactive = false): Promise<AdminSchool[]> {
+  const suffix = includeInactive ? "?include_inactive=true" : "";
+  return apiFetch<AdminSchool[]>(`/admin/schools${suffix}`);
+}
+
+export function createAdminSchool(name: string): Promise<AdminSchool> {
+  return apiFetch<AdminSchool>("/admin/schools", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function updateAdminSchool(
+  id: number,
+  input: { name?: string; is_active?: boolean },
+): Promise<AdminSchool> {
+  return apiFetch<AdminSchool>(`/admin/schools/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function getAdminClasses(filters: {
+  school_id?: number;
+  academic_year?: number;
+  include_inactive?: boolean;
+} = {}): Promise<AdminClassroom[]> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined) query.set(key, String(value));
+  }
+  const queryString = query.toString();
+  const suffix = queryString ? `?${queryString}` : "";
+  return apiFetch<AdminClassroom[]>(`/admin/classes${suffix}`);
+}
+
+export function createAdminClass(input: {
+  school_id: number;
+  name: string;
+  academic_year: number;
+}): Promise<AdminClassroom> {
+  return apiFetch<AdminClassroom>("/admin/classes", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminClass(
+  id: number,
+  input: { name?: string; is_active?: boolean },
+): Promise<AdminClassroom> {
+  return apiFetch<AdminClassroom>(`/admin/classes/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function getAdminClassMembers(id: number): Promise<ClassroomMembers> {
+  return apiFetch<ClassroomMembers>(`/admin/classes/${id}/members`);
+}
+
+export function enrollStudent(classId: number, studentId: string): Promise<void> {
+  return apiFetch<void>(`/admin/classes/${classId}/students/${encodeURIComponent(studentId)}`, {
+    method: "PUT",
+  });
+}
+
+export function unenrollStudent(classId: number, studentId: string): Promise<void> {
+  return apiFetch<void>(`/admin/classes/${classId}/students/${encodeURIComponent(studentId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function assignTeacher(classId: number, teacherId: string): Promise<void> {
+  return apiFetch<void>(`/admin/classes/${classId}/teachers/${encodeURIComponent(teacherId)}`, {
+    method: "PUT",
+  });
+}
+
+export function unassignTeacher(classId: number, teacherId: string): Promise<void> {
+  return apiFetch<void>(`/admin/classes/${classId}/teachers/${encodeURIComponent(teacherId)}`, {
+    method: "DELETE",
+  });
+}
+
 export function getDictionary(): Promise<{ entries: DictionaryEntry[]; total: number }> {
   return apiFetch<{ entries: DictionaryEntry[]; total: number }>("/docs/dictionary");
 }
@@ -254,6 +380,13 @@ export function runCode(code: string): Promise<RunResult> {
   return apiFetch<RunResult>("/runner/run", {
     method: "POST",
     body: JSON.stringify({ code, language: "kobra" }),
+  });
+}
+
+export function runPlaygroundCode(code: string): Promise<RunResult> {
+  return apiFetch<RunResult>("/runner/playground", {
+    method: "POST",
+    body: JSON.stringify({ code }),
   });
 }
 
