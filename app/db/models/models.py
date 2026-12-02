@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 from enum import Enum as PyEnum
 
 from sqlalchemy import (
-    Boolean, DateTime, ForeignKey, Integer, String, Text, JSON, Enum, UniqueConstraint
+    Boolean, DateTime, ForeignKey, Index, Integer, String, Text, JSON, Enum,
+    UniqueConstraint, text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -136,3 +137,75 @@ class UserBadge(Base):
 
     user: Mapped["User"] = relationship(back_populates="badges")
     badge: Mapped["Badge"] = relationship(back_populates="users")
+
+
+class School(Base):
+    __tablename__ = "schools"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(160), unique=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Classroom(Base):
+    __tablename__ = "classrooms"
+    __table_args__ = (
+        UniqueConstraint("school_id", "name", "academic_year", name="uq_classroom_school_name_year"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id", ondelete="RESTRICT"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    academic_year: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class StudentEnrollment(Base):
+    __tablename__ = "student_enrollments"
+    __table_args__ = (
+        UniqueConstraint(
+            "student_id",
+            "classroom_id",
+            "academic_year",
+            name="uq_student_classroom_year",
+        ),
+        Index(
+            "uq_student_active_academic_year",
+            "student_id",
+            "academic_year",
+            unique=True,
+            postgresql_where=text("is_active IS TRUE"),
+            sqlite_where=text("is_active = 1"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), nullable=False, index=True)
+    academic_year: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ClassTeacher(Base):
+    __tablename__ = "class_teachers"
+    __table_args__ = (Index("ix_class_teachers_teacher_id", "teacher_id"),)
+
+    classroom_id: Mapped[int] = mapped_column(
+        ForeignKey("classrooms.id", ondelete="CASCADE"), primary_key=True
+    )
+    teacher_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class PlaygroundRateLimit(Base):
+    __tablename__ = "playground_rate_limits"
+    __table_args__ = (Index("ix_playground_rate_limits_window_start", "window_start"),)
+
+    session_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -18,6 +18,8 @@ services:
         sync: false
       - key: BOOTSTRAP_ADMIN_PASSWORD
         sync: false
+      - key: PLAYGROUND_PROXY_SECRET
+        sync: false
       - key: CORS_ORIGINS
         value: https://kobra.vercel.app
       - key: SANDBOX_TIMEOUT_SECONDS

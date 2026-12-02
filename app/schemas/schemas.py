@@ -94,6 +94,10 @@ class RunIn(BaseModel):
     language: str = Field(default="kobra", pattern="^kobra$")
 
 
+class PlaygroundRunIn(BaseModel):
+    code: str = Field(min_length=1, max_length=8192)
+
+
 class RunOut(BaseModel):
     success: bool
     # Campos de sucesso
@@ -209,3 +213,60 @@ class ClassMetricsOut(BaseModel):
     avg_completion_pct: float
     avg_xp: float
     students: list[StudentMetric]
+
+
+class SchoolCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+
+
+class SchoolUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=2, max_length=160)
+    is_active: bool | None = None
+
+
+class SchoolOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    is_active: bool
+    created_at: datetime
+
+
+class ClassroomCreate(BaseModel):
+    school_id: int = Field(gt=0)
+    name: str = Field(min_length=1, max_length=120)
+    academic_year: int = Field(ge=2000, le=2100)
+
+
+class ClassroomUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    is_active: bool | None = None
+
+
+class ClassroomOut(BaseModel):
+    id: int
+    school_id: int
+    school_name: str
+    name: str
+    academic_year: int
+    is_active: bool
+    created_at: datetime
+
+
+class ClassroomMembersOut(BaseModel):
+    classroom: ClassroomOut
+    students: list[AdminUserOut]
+    teachers: list[AdminUserOut]
+
+
+class TeacherClassOut(BaseModel):
+    id: int
+    name: str
+    school_id: int
+    school_name: str
+    academic_year: int

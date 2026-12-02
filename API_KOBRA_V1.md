@@ -106,7 +106,7 @@ Retorna os dados do usuário autenticado.
 
 ## Runner
 
-Execução de código Kobra e Python.
+Execução de código Kobra.
 
 ### POST /runner/run
 
@@ -125,7 +125,7 @@ Executa código e retorna o resultado.
 | Campo | Tipo | Valores | Padrão |
 |---|---|---|---|
 | `code` | string | 1–8192 chars | — |
-| `language` | string | `"kobra"` \| `"python"` | `"kobra"` |
+| `language` | string | `"kobra"` | `"kobra"` |
 
 **Resposta 200 — Sucesso:**
 ```json
@@ -166,6 +166,25 @@ Executa código e retorna o resultado.
 **Erros HTTP:**
 - `401` — token ausente ou inválido
 - `422` — linguagem inválida ou código vazio
+
+---
+
+### POST /runner/playground
+
+Executa código Kobra para visitantes sem conta. O endpoint deve ser chamado pelo proxy
+Next.js, que assina a sessão com `PLAYGROUND_PROXY_SECRET`; não envie essa chave ao navegador.
+O limite é de 10 execuções por minuto por sessão. O executor mantém os limites de tempo,
+memória e saída já aplicados no modo autenticado.
+
+**Body:**
+```json
+{
+  "code": "imprimir(\"Olá\")"
+}
+```
+
+Python não é aceito nesse endpoint. O limite é persistido no PostgreSQL e a assinatura é
+obrigatória. Configure o mesmo segredo no Render e no Netlify; sem ele, o endpoint retorna 503.
 
 ---
 
@@ -299,7 +318,9 @@ Retorna o progresso do usuário em todos os desafios.
 
 ### GET /teacher/metrics
 
-Retorna métricas da turma.
+Retorna métricas dos alunos matriculados em turmas no escopo do usuário. Professores veem
+somente as turmas que lhes foram atribuídas; administradores podem consultar toda a plataforma.
+Filtros opcionais: `school_id`, `class_id` e `academic_year`.
 
 **Headers:** `Authorization: Bearer <token>` (professor)
 
@@ -327,6 +348,29 @@ Retorna métricas da turma.
 
 **Erros:**
 - `403` — usuário não é professor
+
+### GET /teacher/classes
+
+Lista as turmas ativas que o professor pode consultar. Administradores recebem todas as turmas
+ativas. Use essa resposta para oferecer filtros por escola, turma e ano letivo.
+
+---
+
+## Escolas e turmas (admin)
+
+Todos os endpoints abaixo exigem perfil administrador.
+
+- `GET /admin/schools` e `POST /admin/schools` — listar e cadastrar escolas.
+- `PATCH /admin/schools/{school_id}` — renomear ou desativar/reativar escola.
+- `GET /admin/classes` e `POST /admin/classes` — listar e cadastrar turmas por escola/ano.
+- `PATCH /admin/classes/{classroom_id}` — renomear ou desativar/reativar turma.
+- `GET /admin/classes/{classroom_id}/members` — listar alunos e professores vinculados.
+- `PUT|DELETE /admin/classes/{classroom_id}/students/{user_id}` — matricular/remover aluno.
+- `PUT|DELETE /admin/classes/{classroom_id}/teachers/{user_id}` — atribuir/remover professor.
+
+Cada aluno pode ter uma matrícula ativa por ano letivo. Para transferir, remova a matrícula
+atual antes de matriculá-lo em outra turma; o registro anterior permanece no histórico.
+Professores podem ser atribuídos a várias turmas.
 
 ---
 
