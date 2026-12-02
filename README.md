@@ -8,27 +8,32 @@
 - Backend/API: Render
 - Banco de dados PostgreSQL: Neon
 
-O navegador acessa somente os endpoints internos do Next.js em `/api`. A variável `API_URL`
-deve apontar para a URL pública HTTPS do backend no Render e nunca para um endereço
-`NEXT_PUBLIC_*`. O banco Neon deve ser configurado exclusivamente no backend, por meio da
-variável `DATABASE_URL`; o frontend não precisa e não deve receber essa credencial.
+O navegador acessa somente os endpoints internos do Next.js em `/api`, que encaminham as
+requisições ao backend. A variável `API_URL` é usada apenas no servidor Next.js, deve apontar
+para `https://kobra-backend.onrender.com/api/v1` e nunca deve usar o prefixo `NEXT_PUBLIC_*`.
+Como o navegador não chama o Render diretamente, não é necessário liberar CORS no backend
+para o domínio do frontend. O banco Neon deve ser configurado exclusivamente no backend, por
+meio da variável `DATABASE_URL`; o frontend não precisa e não deve receber essa credencial.
 
 ### Deploy no Netlify
 
 1. Importe o repositório no Netlify.
 2. Use Node.js 20.
-3. Configure `API_URL` com a URL do backend no Render, por exemplo
-   `https://kobra-api.onrender.com/api/v1`.
+3. Em **Site configuration > Environment variables**, configure
+   `API_URL=https://kobra-backend.onrender.com/api/v1`. Garanta que a variável esteja
+   disponível para **Functions** (e **Builds**, se o Netlify oferecer escopos separados).
+   Não configure essa variável somente em `netlify.toml`: valores declarados ali não ficam
+   disponíveis para as Functions em runtime.
 4. Configure o domínio HTTPS no Netlify.
-5. Implante a aplicação.
+5. Faça um novo deploy depois de salvar `API_URL`, pois as Functions recebem os valores de
+   ambiente no momento do deploy.
 
 ### Backend no Render
 
 1. Implante a API separada no Render.
 2. Configure `DATABASE_URL` no Render com a string de conexão fornecida pelo Neon.
-3. Configure CORS para aceitar somente a origem do Netlify.
-4. Exponha a API em HTTPS.
-5. Inclua `/api/v1` no prefixo esperado pela configuração `API_URL`.
+3. Exponha a API em HTTPS.
+4. Inclua `/api/v1` no prefixo esperado pela configuração `API_URL`.
 
 ## 📌 Índice
 
